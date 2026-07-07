@@ -1,13 +1,21 @@
-import { Text, View, TouchableOpacity, ScrollView , Platform, StyleSheet } from "react-native";
+import {
+  Text,
+  View,
+  TouchableOpacity,
+  ScrollView,
+  Platform,
+  StyleSheet,
+} from "react-native";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useMemo } from "react";
 
 import { ScreenContainer } from "@/components/screen-container";
-import { 
-  useScreening, 
+import {
+  useScreening,
   getStep02Questions,
-  calculateCandidateFactors 
+  getStep02DirectRoute,
+  calculateCandidateFactors,
 } from "@/lib/screening-context";
 
 export default function Step02Screen() {
@@ -28,28 +36,46 @@ export default function Step02Screen() {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
-    
+
     // 回答を保存
-    dispatch({ 
-      type: 'SET_STEP02_ANSWER', 
-      payload: { id: currentQuestion.id, value } 
+    dispatch({
+      type: "SET_STEP02_ANSWER",
+      payload: { id: currentQuestion.id, value },
     });
 
     // 次へ進む
     if (isLastQuestion) {
       // 要因候補を計算（現在の回答も含める）
-      const updatedAnswers = { ...state.step02Answers, [currentQuestion.id]: value };
+      const updatedAnswers = {
+        ...state.step02Answers,
+        [currentQuestion.id]: value,
+      };
+      const directSpecialist = getStep02DirectRoute(
+        state.datasetKey,
+        state.difficultyType,
+        updatedAnswers,
+      );
+
+      if (directSpecialist) {
+        dispatch({ type: "SET_CANDIDATE_FACTORS", payload: [] });
+        dispatch({ type: "SET_RESULT_FACTORS", payload: [] });
+        dispatch({ type: "SET_SPECIALIST", payload: directSpecialist });
+        dispatch({ type: "SET_CURRENT_STEP", payload: "result" });
+        router.push("/result");
+        return;
+      }
+
       const candidateFactors = calculateCandidateFactors(
         state.datasetKey,
         state.difficultyType,
-        updatedAnswers
+        updatedAnswers,
       );
-      dispatch({ type: 'SET_CANDIDATE_FACTORS', payload: candidateFactors });
-      dispatch({ type: 'SET_CURRENT_STEP', payload: 'step03' });
-      dispatch({ type: 'SET_STEP03_INDEX', payload: 0 });
-      router.push('/step03');
+      dispatch({ type: "SET_CANDIDATE_FACTORS", payload: candidateFactors });
+      dispatch({ type: "SET_CURRENT_STEP", payload: "step03" });
+      dispatch({ type: "SET_STEP03_INDEX", payload: 0 });
+      router.push("/step03");
     } else {
-      dispatch({ type: 'SET_STEP02_INDEX', payload: state.step02Index + 1 });
+      dispatch({ type: "SET_STEP02_INDEX", payload: state.step02Index + 1 });
     }
   };
 
@@ -59,7 +85,7 @@ export default function Step02Screen() {
     }
 
     if (state.step02Index > 0) {
-      dispatch({ type: 'SET_STEP02_INDEX', payload: state.step02Index - 1 });
+      dispatch({ type: "SET_STEP02_INDEX", payload: state.step02Index - 1 });
     } else {
       router.back();
     }
@@ -70,18 +96,24 @@ export default function Step02Screen() {
   }
 
   return (
-    <ScreenContainer className="flex-1 bg-background" edges={["top", "bottom", "left", "right"]}>
+    <ScreenContainer
+      className="flex-1 bg-background"
+      edges={["top", "bottom", "left", "right"]}
+    >
       {/* 進捗バー */}
       <View className="px-6 pt-4">
         <View className="h-2 bg-border rounded-full overflow-hidden">
-          <View className="h-full bg-primary rounded-full" style={{ width: `${progress}%` }} />
+          <View
+            className="h-full bg-primary rounded-full"
+            style={{ width: `${progress}%` }}
+          />
         </View>
         <Text style={styles.progress} className="text-muted mt-2 text-right">
           STEP 3/5 ({state.step02Index + 1}/{questions.length})
         </Text>
       </View>
 
-      <ScrollView 
+      <ScrollView
         className="flex-1 px-6"
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -104,7 +136,10 @@ export default function Step02Screen() {
             accessibilityLabel="当てはまる"
             accessibilityHint="この質問に当てはまると回答して次に進みます"
           >
-            <Text style={styles.answerText} className="text-primary text-center">
+            <Text
+              style={styles.answerText}
+              className="text-primary text-center"
+            >
               当てはまる
             </Text>
           </TouchableOpacity>
@@ -164,13 +199,13 @@ const styles = StyleSheet.create({
   question: {
     fontSize: 18,
     lineHeight: 30,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   // Answer text: Button lg (16px)
   answerText: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   answerCard: {
     minHeight: 64,

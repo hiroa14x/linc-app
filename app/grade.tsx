@@ -1,18 +1,28 @@
-import { Alert, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
-import { useMemo } from 'react';
+import {
+  Alert,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { useMemo } from "react";
 
-import { ScreenContainer } from '@/components/screen-container';
+import { ScreenContainer } from "@/components/screen-container";
 import {
   getDatasetKey,
+  getGradeSelectionTerm,
   getSchoolTerm,
   GRADE_LABELS,
   GRADE_LEVELS,
   GradeLevel,
+  gradeUsesSchoolTerm,
   TERM_LABELS,
   useScreening,
-} from '@/lib/screening-context';
+} from "@/lib/screening-context";
 
 export default function GradeScreen() {
   const router = useRouter();
@@ -20,39 +30,52 @@ export default function GradeScreen() {
   const schoolTerm = useMemo(() => getSchoolTerm(), []);
 
   const handleSelect = (gradeLevel: GradeLevel) => {
-    if (Platform.OS !== 'web') {
+    if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
 
     const datasetKey = getDatasetKey(gradeLevel, schoolTerm);
     if (!datasetKey) {
+      const termText = gradeUsesSchoolTerm(gradeLevel)
+        ? `・${TERM_LABELS[schoolTerm]}`
+        : "";
       Alert.alert(
-        '現在準備中です',
-        `${GRADE_LABELS[gradeLevel]}・${TERM_LABELS[schoolTerm]}の設問は現在準備中です。`,
+        "現在準備中です",
+        `${GRADE_LABELS[gradeLevel]}${termText}の設問は現在準備中です。`,
       );
       return;
     }
 
     dispatch({
-      type: 'SET_GRADE_SELECTION',
-      payload: { gradeLevel, schoolTerm, datasetKey },
+      type: "SET_GRADE_SELECTION",
+      payload: {
+        gradeLevel,
+        schoolTerm: getGradeSelectionTerm(gradeLevel, schoolTerm),
+        datasetKey,
+      },
     });
-    dispatch({ type: 'SET_CURRENT_STEP', payload: 'step01' });
-    router.push('/step01');
+    dispatch({ type: "SET_CURRENT_STEP", payload: "step01" });
+    router.push("/step01");
   };
 
   const handleBack = () => {
-    if (Platform.OS !== 'web') {
+    if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
     router.back();
   };
 
   return (
-    <ScreenContainer className="flex-1 bg-background" edges={['top', 'bottom', 'left', 'right']}>
+    <ScreenContainer
+      className="flex-1 bg-background"
+      edges={["top", "bottom", "left", "right"]}
+    >
       <View className="px-6 pt-4">
         <View className="h-2 bg-border rounded-full overflow-hidden">
-          <View className="h-full bg-primary rounded-full" style={{ width: '20%' }} />
+          <View
+            className="h-full bg-primary rounded-full"
+            style={{ width: "20%" }}
+          />
         </View>
         <Text style={styles.progress} className="text-muted mt-2 text-right">
           STEP 1/5
@@ -69,7 +92,7 @@ export default function GradeScreen() {
             お子さんの学年を教えてください
           </Text>
           <Text style={styles.term} className="text-muted text-center mt-2">
-            現在は{TERM_LABELS[schoolTerm]}の設問です
+            年長・小1は現在の{TERM_LABELS[schoolTerm]}、小2〜小4は通年の設問です
           </Text>
         </View>
 
@@ -84,7 +107,7 @@ export default function GradeScreen() {
                 style={styles.gradeButton}
                 activeOpacity={0.7}
                 accessibilityRole="button"
-                accessibilityLabel={`${GRADE_LABELS[gradeLevel]}${isAvailable ? '' : '、現在準備中'}`}
+                accessibilityLabel={`${GRADE_LABELS[gradeLevel]}${isAvailable ? "" : "、現在準備中"}`}
               >
                 <Text style={styles.gradeLabel} className="text-foreground">
                   {GRADE_LABELS[gradeLevel]}
@@ -129,7 +152,7 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 20,
     lineHeight: 28,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   term: {
     fontSize: 14,
@@ -137,14 +160,14 @@ const styles = StyleSheet.create({
   },
   gradeButton: {
     minHeight: 58,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   gradeLabel: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   preparingLabel: {
     fontSize: 12,

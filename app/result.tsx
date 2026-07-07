@@ -1,4 +1,11 @@
-import { Text, View, TouchableOpacity, ScrollView , Platform, StyleSheet } from "react-native";
+import {
+  Text,
+  View,
+  TouchableOpacity,
+  ScrollView,
+  Platform,
+  StyleSheet,
+} from "react-native";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -7,11 +14,11 @@ import { ScreenContainer } from "@/components/screen-container";
 import {
   useScreening,
   getDifficultyTypeLabel,
+  getResultFactorsLabel,
   getSpecialistLabel,
-  FACTOR_NAMES,
 } from "@/lib/screening-context";
 
-const STORAGE_KEY = 'linc_screening_state';
+const STORAGE_KEY = "linc_screening_state";
 
 export default function ResultScreen() {
   const router = useRouter();
@@ -19,20 +26,20 @@ export default function ResultScreen() {
 
   const difficultyLabel = getDifficultyTypeLabel(state.difficultyType);
   const specialistLabel = getSpecialistLabel(state.specialist);
-  const factorLabels = state.resultFactors.map(f => FACTOR_NAMES[f]).join('・');
+  const factorLabels = getResultFactorsLabel(state.resultFactors);
 
   const handleMapSearch = () => {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
-    router.push('/map');
+    router.push("/map");
   };
 
   const handleContact = () => {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
-    router.push('/contact');
+    router.push("/contact");
   };
 
   const handleRestart = async () => {
@@ -40,7 +47,7 @@ export default function ResultScreen() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
     // 状態をリセット
-    dispatch({ type: 'RESET' });
+    dispatch({ type: "RESET" });
     // AsyncStorageをクリア（完了を待つ）
     try {
       await AsyncStorage.removeItem(STORAGE_KEY);
@@ -48,20 +55,28 @@ export default function ResultScreen() {
       // 削除エラーは無視
     }
     // トップ画面に戻る
-    router.replace('/');
+    router.replace("/");
   };
 
   return (
-    <ScreenContainer className="flex-1 bg-background" edges={["top", "bottom", "left", "right"]}>
+    <ScreenContainer
+      className="flex-1 bg-background"
+      edges={["top", "bottom", "left", "right"]}
+    >
       {/* 進捗バー */}
       <View className="px-6 pt-4">
         <View className="h-2 bg-border rounded-full overflow-hidden">
-          <View className="h-full bg-primary rounded-full" style={{ width: '100%' }} />
+          <View
+            className="h-full bg-primary rounded-full"
+            style={{ width: "100%" }}
+          />
         </View>
-        <Text style={styles.progress} className="text-muted mt-2 text-right">STEP 5/5 完了</Text>
+        <Text style={styles.progress} className="text-muted mt-2 text-right">
+          STEP 5/5 完了
+        </Text>
       </View>
 
-      <ScrollView 
+      <ScrollView
         className="flex-1 px-6"
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -75,15 +90,36 @@ export default function ResultScreen() {
 
         {/* 要約カード - Body md (16px) */}
         <View className="bg-background rounded-2xl p-5 mb-4 border border-border">
-          <Text style={styles.body} className="text-foreground">
-            あなたが「<Text style={styles.highlight} className="text-primary">{difficultyLabel}</Text>」で困りを感じる背景には「<Text style={styles.highlight} className="text-primary">{factorLabels}</Text>」が関係している可能性があります。
-          </Text>
+          {state.resultFactors.length > 0 ? (
+            <Text style={styles.body} className="text-foreground">
+              あなたが「
+              <Text style={styles.highlight} className="text-primary">
+                {difficultyLabel}
+              </Text>
+              」で困りを感じる背景には「
+              <Text style={styles.highlight} className="text-primary">
+                {factorLabels}
+              </Text>
+              」が関係している可能性があります。
+            </Text>
+          ) : (
+            <Text style={styles.body} className="text-foreground">
+              回答内容から、原因項目を省略して
+              <Text style={styles.highlight} className="text-primary">
+                {specialistLabel}
+              </Text>
+              への相談をおすすめします。
+            </Text>
+          )}
         </View>
 
         {/* 支援職カード - Body md (16px) */}
         <View className="bg-surface rounded-2xl p-5 mb-4 border border-sub">
           <Text style={styles.body} className="text-foreground">
-            <Text style={styles.highlight} className="text-primary">{specialistLabel}</Text>による支援をおすすめします。
+            <Text style={styles.highlight} className="text-primary">
+              {specialistLabel}
+            </Text>
+            による支援をおすすめします。
           </Text>
         </View>
 
@@ -161,7 +197,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     lineHeight: 28,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   // Body: Body md (16px)
   body: {
@@ -170,18 +206,18 @@ const styles = StyleSheet.create({
   },
   // Highlight text
   highlight: {
-    fontWeight: '700',
+    fontWeight: "700",
   },
   // Button text: Button lg (16px)
   buttonText: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   buttonTextOutline: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   button: {
     minHeight: 56,
