@@ -1,15 +1,24 @@
-import { Text, View, TouchableOpacity, ScrollView, Linking, Share, Alert, Platform, StyleSheet } from "react-native";
+import {
+  Text,
+  View,
+  TouchableOpacity,
+  ScrollView,
+  Linking,
+  Share,
+  Alert,
+  Platform,
+  StyleSheet,
+} from "react-native";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 
 import { ScreenContainer } from "@/components/screen-container";
-import { 
+import {
   useScreening,
   getDifficultyTypeLabel,
-  getGradeLevelLabel,
-  getSchoolTermLabel,
+  getGradeSelectionLabel,
+  getResultFactorsLabel,
   getSpecialistLabel,
-  FACTOR_NAMES
 } from "@/lib/screening-context";
 
 export default function ContactScreen() {
@@ -17,16 +26,15 @@ export default function ContactScreen() {
   const { state } = useScreening();
 
   const difficultyLabel = getDifficultyTypeLabel(state.difficultyType);
-  const gradeLabel = getGradeLevelLabel(state.gradeLevel);
-  const schoolTermLabel = getSchoolTermLabel(state.schoolTerm);
+  const gradeLabel = getGradeSelectionLabel(state.gradeLevel, state.schoolTerm);
   const specialistLabel = getSpecialistLabel(state.specialist);
-  const factorLabels = state.resultFactors.map(f => FACTOR_NAMES[f]).join('・');
+  const factorLabels = getResultFactorsLabel(state.resultFactors);
 
   // 問い合わせ用のテキストを生成
   const generateContactText = () => {
     return `【Lincスクリーニング結果】
 
-■ 学年：${gradeLabel}（${schoolTermLabel}）
+■ 学年：${gradeLabel}
 ■ 困りの内容：${difficultyLabel}
 ■ 考えられる要因：${factorLabels}
 ■ おすすめの専門職：${specialistLabel}
@@ -39,7 +47,7 @@ export default function ContactScreen() {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
-    
+
     try {
       await Share.share({
         message: generateContactText(),
@@ -54,7 +62,9 @@ export default function ContactScreen() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
 
-    const subject = encodeURIComponent('Lincスクリーニング結果についてのご相談');
+    const subject = encodeURIComponent(
+      "Lincスクリーニング結果についてのご相談",
+    );
     const body = encodeURIComponent(generateContactText());
     const url = `mailto:?subject=${subject}&body=${body}`;
 
@@ -64,15 +74,12 @@ export default function ContactScreen() {
         await Linking.openURL(url);
       } else {
         Alert.alert(
-          'エラー',
-          'メールアプリを開けませんでした。メールアプリが設定されているか確認してください。'
+          "エラー",
+          "メールアプリを開けませんでした。メールアプリが設定されているか確認してください。",
         );
       }
     } catch {
-      Alert.alert(
-        'エラー',
-        'メールを開く際にエラーが発生しました。'
-      );
+      Alert.alert("エラー", "メールを開く際にエラーが発生しました。");
     }
   };
 
@@ -84,7 +91,10 @@ export default function ContactScreen() {
   };
 
   return (
-    <ScreenContainer className="flex-1 bg-background" edges={["top", "bottom", "left", "right"]}>
+    <ScreenContainer
+      className="flex-1 bg-background"
+      edges={["top", "bottom", "left", "right"]}
+    >
       {/* ヘッダー */}
       <View className="px-6 pt-4 pb-2">
         <Text style={styles.title} className="text-primary text-center">
@@ -92,7 +102,7 @@ export default function ContactScreen() {
         </Text>
       </View>
 
-      <ScrollView 
+      <ScrollView
         className="flex-1 px-6"
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -108,25 +118,39 @@ export default function ContactScreen() {
         {/* 結果カード */}
         <View className="bg-background rounded-2xl p-5 mb-6 border border-border">
           <View className="mb-4">
-            <Text style={styles.label} className="text-muted mb-1">学年</Text>
+            <Text style={styles.label} className="text-muted mb-1">
+              学年
+            </Text>
             <Text style={styles.value} className="text-foreground">
-              {gradeLabel}（{schoolTermLabel}）
+              {gradeLabel}
             </Text>
           </View>
 
           <View className="mb-4">
-            <Text style={styles.label} className="text-muted mb-1">困りの内容</Text>
-            <Text style={styles.value} className="text-foreground">{difficultyLabel}</Text>
+            <Text style={styles.label} className="text-muted mb-1">
+              困りの内容
+            </Text>
+            <Text style={styles.value} className="text-foreground">
+              {difficultyLabel}
+            </Text>
           </View>
-          
+
           <View className="mb-4">
-            <Text style={styles.label} className="text-muted mb-1">考えられる要因</Text>
-            <Text style={styles.value} className="text-foreground">{factorLabels}</Text>
+            <Text style={styles.label} className="text-muted mb-1">
+              考えられる要因
+            </Text>
+            <Text style={styles.value} className="text-foreground">
+              {factorLabels}
+            </Text>
           </View>
-          
+
           <View>
-            <Text style={styles.label} className="text-muted mb-1">おすすめの専門職</Text>
-            <Text style={styles.value} className="text-foreground">{specialistLabel}</Text>
+            <Text style={styles.label} className="text-muted mb-1">
+              おすすめの専門職
+            </Text>
+            <Text style={styles.value} className="text-foreground">
+              {specialistLabel}
+            </Text>
           </View>
         </View>
 
@@ -155,7 +179,10 @@ export default function ContactScreen() {
           accessibilityLabel="メールで問い合わせる"
           accessibilityHint="メールアプリを開いて結果を送信します"
         >
-          <Text style={styles.buttonTextOutline} className="text-primary text-center">
+          <Text
+            style={styles.buttonTextOutline}
+            className="text-primary text-center"
+          >
             ✉️ メールで問い合わせる
           </Text>
         </TouchableOpacity>
@@ -196,7 +223,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     lineHeight: 28,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   // Body: Body md (16px)
   body: {
@@ -207,24 +234,24 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     lineHeight: 21,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   // Value: Body md (16px)
   value: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   // Button text: Button lg (16px)
   buttonText: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   buttonTextOutline: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   button: {
     minHeight: 56,
