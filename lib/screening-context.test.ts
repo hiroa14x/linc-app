@@ -201,6 +201,50 @@ describe("STEP02 direct specialist routes", () => {
     ).toBeNull();
   });
 
+  it.each(["reading", "writing", "both"] as const)(
+    "does not skip causes for %s when any other symptom is selected with a regular symptom",
+    (difficultyType) => {
+      const questions = getStep02Questions("grade2", difficultyType);
+      const regularQuestion = questions.find(
+        (question) => question.factors.length > 0,
+      );
+      const otherQuestions = questions.filter((question) =>
+        question.id.includes("-other-"),
+      );
+
+      expect(regularQuestion).toBeDefined();
+      expect(otherQuestions).toHaveLength(4);
+
+      for (const otherQuestion of otherQuestions) {
+        expect(
+          getStep02DirectRoute("grade2", difficultyType, {
+            [regularQuestion!.id]: true,
+            [otherQuestion.id]: true,
+          }),
+        ).toBeNull();
+      }
+    },
+  );
+
+  it("does not skip causes when a selected direct route is paired with a regular symptom", () => {
+    const questions = getStep02Questions("grade3", "reading");
+    const directQuestion = questions.find((question) =>
+      question.id.endsWith("semantic-kanji-misreading"),
+    );
+    const regularQuestion = questions.find((question) =>
+      question.id.endsWith("slow-reading"),
+    );
+
+    expect(directQuestion).toBeDefined();
+    expect(regularQuestion).toBeDefined();
+    expect(
+      getStep02DirectRoute("grade3", "reading", {
+        [directQuestion!.id]: true,
+        [regularQuestion!.id]: true,
+      }),
+    ).toBeNull();
+  });
+
   it("routes the semantic kanji misreading symptom directly to ST", () => {
     const directQuestion = getStep02Questions("grade3", "reading").find(
       (question) => question.id.endsWith("semantic-kanji-misreading"),

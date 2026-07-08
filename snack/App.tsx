@@ -1277,12 +1277,17 @@ function getStep02DirectRoute(
     answerCounts(question.countsWhen, answers[question.id]),
   );
 
+  if (selectedQuestions.length === 0) return null;
+
+  const hasCauseQuestion = selectedQuestions.some(
+    (question) => question.factors.length > 0,
+  );
+  if (hasCauseQuestion) return null;
+
   const selectedRoute = selectedQuestions.find(
     (question) => question.directRoute?.when === "selected",
   )?.directRoute;
   if (selectedRoute) return selectedRoute.specialist;
-
-  if (selectedQuestions.length === 0) return null;
 
   const onlyDirectRouteQuestions = selectedQuestions.every(
     (question) => question.directRoute?.when === "onlySelectedDirectRoute",
